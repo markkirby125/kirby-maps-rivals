@@ -246,7 +246,7 @@ tr.grp td{text-align:left!important}
     <div class="brand"><span class="logo"><svg class="i" style="color:#fff"><use href="#pinI"/></svg></span>Maps Rivals</div>
     <nav class="nav" id="mr-side-biz"></nav>
     <div id="mr-side-runs"></div>
-    <div class="side-foot">Data from DataForSEO and the public web. Patterns the top 3 share, not a confirmed Google formula.</div>
+    <div class="side-foot">Data from public web checks and browser lookups. Patterns the top 3 share, not a confirmed Google formula.</div>
   </aside>
   <div class="main">
     <header class="top" id="mr-top"></header>
@@ -262,7 +262,7 @@ tr.grp td{text-align:left!important}
 <script id="mr-data" type="application/json">/*__MAPS_RIVALS_DATA__*/</script>
 <script>
 // Maps Rivals engine: the exact rules behind "what all 3 share".
-// Pure functions. Runs in Node (tests) and inlined in the dashboard.
+// Pure functions inlined in the dashboard.
 
 const EFFORTS = ['now', 'time', 'skip', 'cant'];
 const KINDS = ['bool', 'number', 'text'];
@@ -279,6 +279,7 @@ function classifySignal(signal, rivalIds, hasYou) {
 
   if (signal.kind === 'text') return { status: 'info', counted: false };
   if (effort === 'cant') return { status: 'info', counted: false };
+  if (rivals.length < 2) return { status: 'info', counted: false };
 
   if (effort === 'skip') {
     const doing = rivals.filter((v) => v === true || (isNum(v) && v > 0)).length;
@@ -307,14 +308,6 @@ function classifySignal(signal, rivalIds, hasYou) {
   return { status: 'even', counted: false };
 }
 
-function pickRivals(pack, youId) {
-  const sorted = [...pack].sort((a, b) => (a.position ?? 99) - (b.position ?? 99));
-  const youEntry = youId ? sorted.find((b) => b.id === youId) : null;
-  const rivalIds = sorted.filter((b) => b.id !== youId).slice(0, 3).map((b) => b.id);
-  const warning = rivalIds.length < 3 ? `Only ${rivalIds.length} businesses showed in the map pack` : null;
-  return { rivalIds, youPosition: youEntry ? youEntry.position ?? null : null, warning };
-}
-
 function rivalsOf(data) {
   return (data.businesses || []).filter((b) => b.role === 'rival').sort((a, b) => (a.position ?? 99) - (b.position ?? 99)).slice(0, 3);
 }
@@ -329,7 +322,7 @@ function fmt(v, unit) {
 function summarize(data) {
   const rivals = rivalsOf(data);
   const matched = rivals.filter((b) => b.matched !== false);
-  const judged = matched.length >= 2 ? matched : rivals;
+  const judged = matched.length >= 2 ? matched : [];
   const rivalIds = judged.map((b) => b.id);
   const unmatchedIds = rivals.filter((b) => !rivalIds.includes(b.id)).map((b) => b.id);
   const hasYou = (data.businesses || []).some((b) => b.role === 'you');
@@ -379,6 +372,7 @@ function validateData(data) {
   if (!['service', 'named'].includes(m.mode)) errs.push('meta.mode must be "service" or "named"');
   if (!m.place) errs.push('meta.place is required');
   if (!m.run_date) errs.push('meta.run_date is required');
+  if (data.suburbs !== undefined && !Array.isArray(data.suburbs)) errs.push('suburbs must be an array');
   const rivals = (data.businesses || []).filter((b) => b.role === 'rival');
   if (rivals.length < 2 || rivals.length > 3) errs.push(`need 2 or 3 rival businesses, got ${rivals.length}`);
   (data.businesses || []).forEach((b, i) => { if (!b.id || !b.name) errs.push(`businesses[${i}] needs id and name`); });
@@ -393,7 +387,7 @@ function validateData(data) {
 }
 
 if (typeof globalThis !== 'undefined') {
-  globalThis.MapsRivalsEngine = { classifySignal, pickRivals, summarize, validateData };
+  globalThis.MapsRivalsEngine = { classifySignal, summarize, validateData };
 }
 
 </script>
@@ -493,17 +487,22 @@ if (typeof globalThis !== 'undefined') {
       (next ? `<span class="chip next">Next check <b>${niceDate(next)}</b></span>` : '');
 
     // head
-    const youInPack = !!(you && isNum(you.position) && you.position <= 3);
+    const youInPack = !!(you && isNum(you.position) && you.position >= 1 && you.position <= 3);
     const pos = youInPack ? you.position : (isNum(meta.user_reported_position) ? meta.user_reported_position : null);
     const h1 = bp ? `What the top ${nRivals} ${esc(plural(service))} in ${esc(city)} all have`
                   : youInPack ? `You're #${esc(pos)} in the map pack. Here's what the others share.`
                   : meta.mode === 'named' ? `${nWord} ${esc(plural(service))} you want to outrank. Here's what they share.`
                   : `${nWord} ${esc(plural(service))} outrank you. Here's what they share.`;
+    const nCompWord = rivals.length === 2 ? 'both' : 'three';
     const lede = bp
-      ? `We compared the top ${nRivals} on Google Maps across profile, website, links, reviews and AI answers. ${sum.gaps} things showed up in all of them.`
-      : sum.gaps
-        ? `We compared the top ${nRivals} on Google Maps with ${esc(you.name)} across profile, website, links, reviews and AI answers. ${sum.gaps} gap${sum.gaps === 1 ? '' : 's'} showed up in all ${nRivals === 2 ? 'both' : 'three'}.`
-        : `No gaps showed up in all ${nRivals === 2 ? 'both' : 'three'}. Check where you lead and the partly checked rows.`;
+      ? rivals.length < 2
+        ? `Fewer than two rivals matched, so no consensus gaps were judged.`
+        : `We compared the top ${nRivals} on Google Maps across profile, website, links, reviews and AI answers. ${sum.gaps} things showed up in all of them.`
+      : rivals.length < 2
+        ? `Fewer than two rivals matched, so no consensus gaps were judged.`
+        : sum.gaps
+          ? `We compared the top ${nRivals} on Google Maps with ${esc(you.name)} across profile, website, links, reviews and AI answers. ${sum.gaps} gap${sum.gaps === 1 ? '' : 's'} showed up in all ${nCompWord}.`
+          : `No gaps showed up in all ${nCompWord}. Check where you lead and the partly checked rows.`;
     $('mr-head').innerHTML = `<div><h1>${h1}</h1><p>${lede}</p></div>` +
       (pos !== null ? `<div class="delta"><div class="rankbig"><span class="n">#${esc(pos)}</span><span class="of">${youInPack ? 'in the map pack' : 'on Maps today'}${meta.previous && isNum(meta.previous.user_reported_position) ? `, was #${esc(meta.previous.user_reported_position)}` : ''}</span></div></div>` : '');
 
@@ -515,7 +514,7 @@ if (typeof globalThis !== 'undefined') {
       ? `<div class="notes">${meta.sample ? `<div class="sample">${ico('info')}Sample data. Run the skill to fill this with a real search.</div>` : ''}${notes.map((n) => `<div>${ico('info')}${esc(n)}</div>`).join('')}</div>` : '';
 
     // tabs
-    const hasMap = data.businesses.some((b) => isNum(b.lat) && isNum(b.lng)) || (data.suburbs || []).length;
+    const hasMap = data.businesses.some((b) => isNum(b.lat) && isNum(b.lng)) || (data.suburbs || []).some((s) => isNum(s.lat) && isNum(s.lng));
     $('mr-tabs').innerHTML = [['ov', 'Overview', ''], ['cmp', 'Compare', sigs.length], ['plan', 'Action plan', sum.actions.length + flags], ...(hasMap ? [['map', 'Map', '']] : [])]
       .map(([v, l, c], i) => `<button class="tab" role="tab" type="button" aria-selected="${i === 0}" data-v="${v}">${l}${c !== '' ? ` <span class="count">${c}</span>` : ''}</button>`).join('');
 
@@ -551,9 +550,12 @@ if (typeof globalThis !== 'undefined') {
       ? `<div class="split" aria-hidden="true">${be.now ? `<i style="flex:${be.now};background:var(--now)"></i>` : ''}${be.time ? `<i style="flex:${be.time};background:#D99A3A"></i>` : ''}${flags ? `<i style="flex:${flags};background:#B9BCC2"></i>` : ''}</div>` : '';
     const actions = sum.actions.slice(0, 5);
     const sigBy = Object.fromEntries(sigs.map((s) => [s.key, s]));
-    const timeTag = (a) => a.effort === 'now'
-      ? `<span class="tag now">${ico('bolt')}${a.minutes ? (a.minutes >= 60 ? `${num(a.minutes / 60)} hour${a.minutes === 60 ? '' : 's'}` : `${a.minutes} min`) : 'This week'}</span>`
-      : `<span class="tag later">${ico('clock')}Ongoing</span>`;
+    const timeTag = (a) => {
+      if (a.effort !== 'now') return `<span class="tag later">${ico('clock')}Ongoing</span>`;
+      if (!a.minutes) return `<span class="tag now">${ico('bolt')}This week</span>`;
+      const hrs = +(a.minutes / 60).toFixed(1);
+      return `<span class="tag now">${ico('bolt')}${a.minutes >= 60 ? `${hrs} hour${hrs === 1 ? '' : 's'}` : `${a.minutes} min`}</span>`;
+    };
     const actHtml = actions.length ? actions.map((a) => {
       const s = sigBy[a.key];
       const hasAct = s.action && s.action.title;
@@ -566,7 +568,7 @@ if (typeof globalThis !== 'undefined') {
     const numRows = sigs.filter((s) => s.kind === 'number' && s.effort !== 'cant' && s.effort !== 'skip').map((s) => {
       const r = rowsByKey[s.key];
       const rv = rivals.map((b) => s.values[b.id]);
-      if (rv.some((v) => !isNum(v))) return null;
+      if (!rv.length || rv.some((v) => !isNum(v))) return null;
       if (bp) return r.status === 'shared' && s.direction !== 'lower' ? { s, score: Math.max(...rv) / Math.max(Math.min(...rv), 1) } : null;
       const y = s.values.you;
       if (!isNum(y) || s.direction === 'lower') return null;
@@ -588,7 +590,7 @@ if (typeof globalThis !== 'undefined') {
 
     $('ov').innerHTML = `<div class="grid-ov"><div class="stack">
       <div class="panel" style="overflow:hidden"><div class="ph"><h2>${bp ? 'The top 3' : 'Where you stand'}</h2><span class="sub">Map pack</span></div><div class="pb"><ol class="ladder">${ladder}</ol></div></div>
-      <div class="panel"><div class="ph"><h2>${bp ? `${sum.gaps} things all of them have` : `${sum.gaps} shared gap${sum.gaps === 1 ? '' : 's'}`}</h2><span class="sub">Things all ${rivals.length === 2 ? 'both' : 'three'} have</span></div><div class="pb">${split}
+      <div class="panel"><div class="ph"><h2>${bp ? `${sum.gaps} things all of them have` : `${sum.gaps} shared gap${sum.gaps === 1 ? '' : 's'}`}</h2><span class="sub">${rivals.length < 2 ? 'Fewer than two rivals matched' : `Things all ${rivals.length === 2 ? 'both' : 'three'} have`}</span></div><div class="pb">${split}
         <div class="keyrow">${bp ? `<span><b>${sum.gaps}</b> to match</span>` : `<span><i class="sq" style="background:var(--now)"></i><b>${be.now}</b> fix this week</span><span><i class="sq" style="background:#D99A3A"></i><b>${be.time}</b> take months</span>`}${flags ? `<span><i class="sq" style="background:#B9BCC2"></i><b>${flags}</b> don't copy</span>` : ''}${sum.leads.length ? `<span><b>${sum.leads.length}</b> where you lead</span>` : ''}</div></div></div>
     </div>
     <div class="panel"><div class="ph"><h2>${bp ? 'What you need to compete' : 'Do these first'}</h2><span class="sub">Ordered by effort and impact</span></div><div class="pb"><ul class="act">${actHtml}</ul></div></div></div>
@@ -621,9 +623,9 @@ if (typeof globalThis !== 'undefined') {
       }).join('');
     }
     $('cmp').innerHTML = `<div class="toolbar"><div class="seg" role="group" aria-label="Filter by area"><button type="button" aria-pressed="true" data-f="all">All</button>${GROUPS.filter(([g]) => sigs.some((s) => s.group === g)).map(([g, gl]) => `<button type="button" aria-pressed="false" data-f="${g}">${gl.replace('Google Business ', '')}</button>`).join('')}</div>
-      <label class="toggle"><input type="checkbox" id="onlyShared"><span class="sw"></span>${you ? `Only gaps all ${rivals.length === 2 ? 'both' : 'three'} share` : 'Only things all of them have'}</label></div>
+      <label class="toggle"><input type="checkbox" id="onlyShared"><span class="sw"></span>${rivals.length < 2 ? (you ? 'Only shared gaps' : 'Only shared items') : you ? `Only gaps all ${rivals.length === 2 ? 'both' : 'three'} share` : 'Only things all of them have'}</label></div>
       <div class="panel tw"><table><thead>${head}</thead><tbody>${body}</tbody></table></div>
-      <p class="note">${ico('info')}Rows with a yellow edge are things all the top ${rivals.length} have${you ? ' and you don\'t' : ''}. Something only one of them does is probably that business's quirk, so it isn't flagged. Hover "Not checked" to see how to check it by hand.</p>`;
+      <p class="note">${ico('info')}${rivals.length < 2 ? 'Fewer than two rivals matched, so no consensus rows are flagged.' : `Rows with a yellow edge are things all the top ${rivals.length} have${you ? ' and you don\'t' : ''}. Something only one of them does is probably that business's quirk, so it isn't flagged.`} Hover "Not checked" to see how to check it by hand.</p>`;
   }
 
   function renderPlan(data, sum, rivals, you, rowsByKey) {
@@ -642,6 +644,7 @@ if (typeof globalThis !== 'undefined') {
     const subs = (data.suburbs || []).map((s) => (s.previous === null || s.previous === undefined) && prevBy[String(s.name).toLowerCase()] !== undefined ? { ...s, previous: prevBy[String(s.name).toLowerCase()] } : s);
     const pts = [...data.businesses.filter((b) => isNum(b.lat) && isNum(b.lng)), ...subs.filter((s) => isNum(s.lat) && isNum(s.lng))];
     if (meta.search_point && isNum(meta.search_point.lat)) pts.push(meta.search_point);
+    if (!pts.length) { $('map').innerHTML = ''; return; }
     const W = 640, H = 420, P = 48;
     const lat0 = pts.reduce((a, p) => a + p.lat, 0) / pts.length;
     const kx = Math.cos((lat0 * Math.PI) / 180);
@@ -687,10 +690,19 @@ if (typeof globalThis !== 'undefined') {
 
   function wire() {
     const tabs = [...document.querySelectorAll('.tab')];
-    tabs.forEach((t) => t.addEventListener('click', () => {
-      tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
-      document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === t.dataset.v));
-    }));
+    tabs.forEach((t, idx) => {
+      t.addEventListener('click', () => {
+        tabs.forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+        document.querySelectorAll('.view').forEach((v) => v.classList.toggle('on', v.id === t.dataset.v));
+      });
+      t.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const next = tabs[(idx + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        next.focus();
+        next.click();
+      });
+    });
     document.querySelectorAll('.cb').forEach((c) => c.addEventListener('change', () => { const row = c.closest('li,.card'); if (row) row.classList.toggle('done', c.checked); }));
     let f = 'all';
     const only = $('onlyShared');

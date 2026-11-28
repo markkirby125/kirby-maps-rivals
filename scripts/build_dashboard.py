@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inject validated Maps Rivals JSON into assets/dashboard-template.html."""
+"""Inject Maps Rivals JSON into assets/dashboard-template.html."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def _slugify(value: str) -> str:
 
 def _default_output_path(data: dict) -> Path:
     meta = data.get("meta") or {}
-    run_date = str(meta.get("run_date") or _dt.date.today().isoformat())
+    run_date = _slugify(str(meta.get("run_date") or _dt.date.today().isoformat()))
     you = next((b for b in data.get("businesses", []) if b.get("id") == "you"), None)
     if you and you.get("name"):
         label = you["name"]
@@ -47,6 +47,7 @@ def build_dashboard(data_path: Path, out_path: Path | None = None) -> Path:
     rendered = template.replace(MARKER, replacement, 1)
 
     target = out_path or _default_output_path(data)
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(rendered, encoding="utf-8")
     return target
 

@@ -1,6 +1,6 @@
 # Directories by country
 
-The first 3 in each list are the ones the `directories` signal checks. The rest are extras worth mentioning in an action, when the rivals show up on them.
+The first 3 in each list are the ones the `dir_1`, `dir_2`, `dir_3` signals check. The rest are extras worth mentioning in an action, when the rivals show up on them.
 
 **Australia:** Hipages (hipages.com.au), True Local (truelocal.com.au), Yellow Pages (yellowpages.com.au). Then Oneflare, Localsearch, Yelp, ServiceSeeking, Word of Mouth.
 

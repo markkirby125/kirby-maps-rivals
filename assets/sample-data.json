@@ -10,7 +10,7 @@
     },
     "run_date": "2026-11-02",
     "user_reported_position": 9,
-    "est_cost_usd": 1.2,
+    "est_cost_usd": 0,
     "sample": true,
     "previous": null,
     "notes": []
@@ -108,16 +108,16 @@
       "key": "extra_categories",
       "group": "profile",
       "label": "Extra categories listed",
-      "kind": "number",
+      "kind": "bool",
       "effort": "now",
-      "priority": 5,
+      "priority": 2,
       "values": {
-        "r1": 3,
-        "r2": 0,
-        "r3": 2,
-        "you": 1
+        "r1": null,
+        "r2": null,
+        "r3": null,
+        "you": null
       },
-      "how_to_check": "Profile, Edit profile, Business category."
+      "how_to_check": "Open the profile in GBP or inspect secondary categories in GBP API/tools."
     },
     {
       "key": "rating",
@@ -125,7 +125,7 @@
       "label": "Star rating",
       "kind": "number",
       "effort": "time",
-      "priority": 6,
+      "priority": 3,
       "values": {
         "r1": 4.9,
         "r2": 4.8,
@@ -140,7 +140,7 @@
       "label": "Total reviews",
       "kind": "number",
       "effort": "time",
-      "priority": 1,
+      "priority": 4,
       "values": {
         "r1": 412,
         "r2": 268,
@@ -188,6 +188,39 @@
         "you": 70
       },
       "how_to_check": "Profile, Photos tab."
+    },
+    {
+      "key": "description_service",
+      "group": "profile",
+      "label": "Description mentions service or city",
+      "kind": "bool",
+      "effort": "now",
+      "priority": 6,
+      "values": {
+        "r1": true,
+        "r2": true,
+        "r3": true,
+        "you": false
+      },
+      "action": {
+        "title": "Mention your service and area in the profile description",
+        "detail": "All three mention their core service and local area in the About tab.",
+        "minutes": 10
+      }
+    },
+    {
+      "key": "hours_listed",
+      "group": "profile",
+      "label": "Opening hours listed",
+      "kind": "bool",
+      "effort": "now",
+      "priority": 7,
+      "values": {
+        "r1": true,
+        "r2": true,
+        "r3": true,
+        "you": true
+      }
     },
     {
       "key": "claimed",
@@ -325,6 +358,25 @@
       }
     },
     {
+      "key": "area_pages",
+      "group": "site",
+      "label": "Pages for suburbs or areas served",
+      "kind": "bool",
+      "effort": "time",
+      "priority": 6,
+      "values": {
+        "r1": true,
+        "r2": true,
+        "r3": true,
+        "you": false
+      },
+      "action": {
+        "title": "Add pages for the suburbs you cover",
+        "detail": "All three link to suburb or service-area pages from their navigation or footer.",
+        "minutes": null
+      }
+    },
+    {
       "key": "click_to_call",
       "group": "site",
       "label": "Tap-to-call on mobile",
@@ -361,16 +413,12 @@
       "effort": "time",
       "priority": 3,
       "values": {
-        "r1": 86,
-        "r2": 54,
-        "r3": 41,
-        "you": 12
+        "r1": null,
+        "r2": null,
+        "r3": null,
+        "you": null
       },
-      "action": {
-        "title": "Earn 10 local links",
-        "detail": "Suppliers, sponsorships, local news. Their lowest is 41 linking sites.",
-        "minutes": null
-      }
+      "how_to_check": "Check Search Console Links or Ahrefs Webmaster Tools."
     },
     {
       "key": "dir_1",
@@ -478,6 +526,20 @@
         "r2": true,
         "r3": true,
         "you": true
+      }
+    },
+    {
+      "key": "facebook_linked",
+      "group": "social",
+      "label": "Facebook linked from the site",
+      "kind": "bool",
+      "effort": "now",
+      "priority": 9,
+      "values": {
+        "r1": true,
+        "r2": false,
+        "r3": true,
+        "you": false
       }
     },
     {

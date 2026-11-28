@@ -13,11 +13,11 @@ Rules:
 | mode | `"service"` or `"named"` | How the rivals were chosen |
 | keyword | string, optional | The exact search phrase, shown in the top bar, e.g. `"plumbers in brunswick melbourne"` |
 | service | string | e.g. `"plumber"`; in named mode, taken from the rivals' shared main category |
-| place | string | DataForSEO location name used, e.g. `"Melbourne, Victoria, Australia"` |
+| place | string | City and region/country searched, e.g. `"Melbourne, Victoria, Australia"` |
 | search_point | `{label, lat, lng}` | Where distance is measured from |
 | run_date | `"YYYY-MM-DD"` | Date of this run |
-| user_reported_position | number or null | The position the user sees for their business on Maps (the connector only sees the top 3) |
-| est_cost_usd | number or null | Estimate from the cost table in signals.md (the connector returns no cost field) |
+| user_reported_position | number or null | The position the user sees for their business on Maps (browser/pack checks only see the top 3) |
+| est_cost_usd | number or null | Set to `0` for the free-tools edition (no paid DataForSEO calls) |
 | sample | boolean, optional | `true` only for the bundled example |
 | previous | object or null | From an earlier run: `{run_date, user_reported_position, suburbs:[{name,in_pack}], signals:{<key>: <you value>}}` |
 | notes | string[] | Plain notes shown in an info strip, e.g. a missing pack or a skipped suburb |
