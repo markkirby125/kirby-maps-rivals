@@ -39,3 +39,4 @@ One row per check. Keep these exact `key`, `group`, `kind`, `direction`, `effort
 - Set `meta.est_cost_usd` to `0` (DataForSEO spend). Never call paid DataForSEO APIs or MCP endpoints.
 - In blueprint mode (no user business), omit `you` values and write `action` only for numbers worth matching (reviews, photos, etc.).
 - When a rival's listing could not be matched, all its values are `null`.
+- Per `kb_get("seo.local.brick_and_mortar_entity_audit")`, keep Maps visibility and `organic_rank` distinct (never merge them), treat signed-out organic positions past 30 as unobserved (`>30` Dec 16 wall), and log latest review date (freshness), lead-gen GBP ineligibility exposure, and inner-page hardcoded tracking-number NAP drift in `notes[]` without altering the fixed signal keys above.

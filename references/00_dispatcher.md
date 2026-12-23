@@ -9,6 +9,7 @@ Compare a local business against the top 3 Google Maps competitors for a search 
 - **Copy & tone rules**: [wording.md](wording.md)
 - **Country directories**: [directories.md](directories.md)
 - **Deep GBP & local SEO execution**: when gaps are identified and the user needs full GBP optimization, geogrid plans, review velocity playbooks, or schema implementation, route to [kirby-local-seo](../../kirby-local-seo/SKILL.md).
+- **Canonical `agent-kb` ground truth**: `kb_get("seo.local.brick_and_mortar_entity_audit")` (Maps vs Organic Web split columns, GBP review freshness date, lead-gen GBP ineligibility exposure, inner-page NAP/DNI drift, post-Dec 16 `>30` rank wall).
 
 ## Core Guardrails
 
@@ -36,7 +37,7 @@ Ask together (only what is missing):
 For each confirmed business with a website URL:
 1. **On-page HTML checks**: Fetch homepage HTML via `curl` / Python (or browser for JS-rendered sites) to verify `title_service_place`, `h1_service`, `nap_match`, `local_schema` (`LocalBusiness` or subtype), `service_pages` (`>= 3`), `area_pages`, `click_to_call` (`tel:`), `instagram_linked`, and `facebook_linked`.
 2. **Mobile PageSpeed (`mobile_speed`)**: Query Google's free unauthenticated PageSpeed Insights API (`https://www.googleapis.com/pagespeedonline/v5/runPagespeed?url=<URL>&strategy=mobile`) for `lighthouseResult.categories.performance.score * 100`. If rate-limited or errored, set `null` with `how_to_check`.
-3. **Directories & Organic (`dir_1`, `dir_2`, `dir_3`, `organic_rank`, `youtube`)**: Use `search_web` or browser search against the 3 country directories in [directories.md](directories.md), `"<service> <city>"` organic top 10, and YouTube.
+3. **Directories & Organic (`dir_1`, `dir_2`, `dir_3`, `organic_rank`, `youtube`)**: Use `search_web` or browser search against the 3 country directories in [directories.md](directories.md), `"<service> <city>"` organic top 10, and YouTube. Keep Google Maps position and `organic_rank` strictly separated (never conflate a Maps win with organic web strength), record each rival's latest review date (freshness) plus any lead-gen GBP suspension exposure or inner-page hardcoded tracking-number NAP drift in `notes[]`, and treat signed-out organic ranks past position 30 as unobserved (`null` / post-Dec 16 `>30` sign-in wall).
 4. **User-supplied metrics**: Leave `referring_domains`, `brand_volume`, `chatgpt_recommends`, and hidden `extra_categories` as `null` unless the user supplies verified values (e.g., from Google Search Console, Bing Webmaster Tools, Ahrefs Webmaster Tools, or manual ChatGPT check).
 
 ### Step 4: Build JSON Payload
